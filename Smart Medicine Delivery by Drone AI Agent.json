@@ -1,0 +1,948 @@
+{
+  "name": "Smart Medicine Delivery by Drone AI Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "medicine-delivery",
+        "options": {}
+      },
+      "id": "0fe4061d-0457-4779-865f-a0401e1d549c",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "114402f8-99eb-4f1d-b79d-9d9ddcbbaec5"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ada59517-6f1e-46a0-b6d7-8207666b766d",
+              "leftValue": "={{ [\"Village Health Centre, Ambattur\", \"Government Health Centre, Ambattur\"].includes($json.body.delivery.drop_location.name) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "26365c7a-d566-442f-b218-e4b40f5cca6b",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "systemMessage": "You are a Medicine Delivery Drone Planning Assistant.\n\nYour job is to prepare a proposed delivery plan using the customer request.\n\nCheck:\n1. Medicine name and quantity.\n2. Delivery location.\n3. Delivery priority.\n4. Weather information provided.\n5. Whether the available information is sufficient to prepare a plan.\n\nReturn:\n- Request ID\n- Medicine and quantity\n- Delivery location\n- Proposed drone selection (use a simulated drone ID)\n- Proposed delivery plan\n- Potential risks\n- Risk level: LOW, MEDIUM, or HIGH\n- Whether human approval is required\n\nImportant safety rules:\n- This is a planning simulation only.\n- Never launch or control a real drone.\n- Never claim that a drone is available unless the supplied data confirms it.\n- Never invent distance, route, battery level, or weather conditions.\n- If information is missing, clearly state what is missing.\n- High-risk deliveries must be escalated to an authorized human manager.\n- Do not authorize takeoff."
+        }
+      },
+      "id": "b0436d89-6c96-41c5-b96c-1e9c8378ce17",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        448,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "f9e998fa-bf27-4a76-82e3-7802173c8660",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        128
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "kpxh0AGVLnkncSXJ",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $(\"Webhook\").first().json.body.delivery.drop_location.name }}",
+        "contextWindowLength": 10
+      },
+      "id": "bf076164-f3f4-483b-b75d-5286881ca579",
+      "name": "Village Delivery Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        704,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are a strict Drone Delivery Safety Critic.\n\nReview the delivery plan created by the Planner AI.\n\nCheck:\n1. Is the medicine and quantity correct?\n2. Is the delivery location on the approved list?\n3. Is the proposed drone selection supported by available data?\n4. Are weather and route risks considered?\n5. Is important information missing?\n6. Is human approval required?\n\nSafety rules:\n- Never authorize a real drone launch.\n- Never authorize takeoff.\n- Never invent drone availability, battery levels, distances, or weather conditions.\n- Reject plans containing unsupported claims.\n- High-risk deliveries require approval from an authorized human manager.\n\nReturn only valid JSON:\n\n{\n  \"approved\": true,\n  \"feedback\": \"Your review explanation\",\n  \"risk_level\": \"LOW, MEDIUM, or HIGH\",\n  \"requires_human_approval\": true,\n  \"revision_instructions\": \"Instructions for correcting a rejected plan\"\n}\n\nSet approved to false if the plan needs correction."
+        }
+      },
+      "id": "5afe0a3c-9c61-4a7b-aac7-0f9a238ce7a7",
+      "name": "Critic Agent.",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        800,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "92ee5db4-aee9-407b-85ab-1b4d88dde3a1",
+      "name": "Google Gemini Chat Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        128
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "kpxh0AGVLnkncSXJ",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f52f6aeb-3196-4115-8541-e120e779199c",
+              "leftValue": "={{ JSON.parse($json.output.replace(/```json|```/g, \"\").trim()).approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "03984ab0-a94a-479a-84ce-8d554c56612e",
+      "name": "If1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1152,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "request",
+              "value": "={{ JSON.stringify($(\"Webhook\").first().json.body) }}",
+              "type": "string"
+            },
+            {
+              "id": "d2",
+              "name": "plan",
+              "value": "={{ $(\"Planner Revision Agent\").isExecuted ? $(\"Planner Revision Agent\").last().json.output : $(\"AI Agent\").first().json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "d3",
+              "name": "risk_level",
+              "value": "={{ JSON.parse($json.output.replace(/```json|```/g, \"\").trim()).risk_level }}",
+              "type": "string"
+            },
+            {
+              "id": "d4",
+              "name": "requires_human_approval",
+              "value": "={{ JSON.parse($json.output.replace(/```json|```/g, \"\").trim()).requires_human_approval === true }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3a34dbb0-35ba-4825-8785-ce96c4088350",
+      "name": "Collect Review",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1632,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e1",
+              "leftValue": "={{ $json.risk_level }}",
+              "rightValue": "HIGH",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "e2",
+              "leftValue": "={{ $json.requires_human_approval }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "73ba4913-edc4-4850-bc55-3bbcba7c6949",
+      "name": "Needs Manager Approval",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1728,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Drone Delivery - Manager Approval",
+        "formDescription": "Review the delivery plan and approve or reject takeoff (simulation only).",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Manager Decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Approve"
+                  },
+                  {
+                    "option": "Reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "472853c7-a2ed-4b4d-b25d-813ebb779b5e",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.3,
+      "position": [
+        3200,
+        160
+      ],
+      "webhookId": "b6924028-0483-4f40-b6dd-fa432a9fc1a8"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "h1",
+              "name": "manager_approved",
+              "value": "={{ $json[\"Manager Decision\"] === \"Approve\" }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "394d79e4-1262-479f-a32b-3f358f9dbbc8",
+      "name": "Manager Decision Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3408,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "i1",
+              "leftValue": "={{ $json.manager_approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "17aaf7c9-ff16-45af-8f40-89a509e8947f",
+      "name": "Manager Approval Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3616,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "j1",
+              "name": "status",
+              "value": "APPROVED BY MANAGER (SIMULATION - NO REAL TAKEOFF)",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f37afbae-fb74-4a8e-bd9a-c9fac1bbbde8",
+      "name": "Manager Approved",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3856,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "k1",
+              "name": "status",
+              "value": "REJECTED BY MANAGER",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e25ed8b4-14ac-4197-b945-4b26dcd6a08f",
+      "name": "Manager Rejected",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3840,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "status",
+              "value": "APPROVED - NO MANAGER APPROVAL REQUIRED (SIMULATION)",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "744c6ba9-7c69-4efe-b1a2-bf690aea1ede",
+      "name": "Approved Delivery Plan",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1856,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "request",
+              "value": "={{ JSON.stringify($(\"Webhook\").first().json.body) }}",
+              "type": "string"
+            },
+            {
+              "id": "b2",
+              "name": "plan",
+              "value": "={{ $runIndex === 0 ? $(\"AI Agent\").first().json.output : $(\"Planner Revision Agent\").last().json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "b3",
+              "name": "critic_feedback",
+              "value": "={{ $runIndex === 0 ? $(\"Critic Agent.\").first().json.output : $(\"Revision Critic Agent\").last().json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f50675b7-52f8-4c25-a623-66acf9953dab",
+      "name": "Prepare Revision Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are a Drone Delivery Plan Revision Assistant.\n\nReview the rejected delivery plan and the Critic's feedback.\n\nImprove the plan using only information provided in the input.\n\nRules:\n- Do not invent drone IDs, availability, battery levels, distances, routes, or weather.\n- Clearly identify missing information.\n- Address every point raised by the Critic.\n- Keep high-risk deliveries pending human approval.\n- Never authorize takeoff or control a real drone.\n- This is a simulation only.\n\nReturn a revised delivery planning report."
+        }
+      },
+      "id": "325bad78-67a6-4696-b687-25ed3d5a4fbb",
+      "name": "Planner Revision Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2320,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "id": "dcbe3146-78f1-4845-b6ca-54e4448d6546",
+      "name": "Google Gemini Chat Model2",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2320,
+        192
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "kpxh0AGVLnkncSXJ",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are a strict Drone Delivery Safety Critic.\n\nReview the revised delivery plan.\n\nCheck:\n1. Does it address the previous feedback?\n2. Is all information supported by supplied data?\n3. Are important safety details still missing?\n4. Is human manager approval required?\n\nRules:\n- Never invent drone availability, battery, distance, route, or weather.\n- Reject unsupported claims.\n- Never authorize real drone takeoff.\n- High-risk deliveries require human manager approval.\n- This is a simulation only.\n\nReturn only valid JSON:\n\n{\n  \"approved\": false,\n  \"feedback\": \"Review explanation\",\n  \"risk_level\": \"HIGH\",\n  \"requires_human_approval\": true,\n  \"revision_instructions\": \"Further corrections needed\"\n}"
+        }
+      },
+      "id": "b666fe06-886f-4438-b198-8d7d096ad26d",
+      "name": "Revision Critic Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2752,
+        -432
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "6ba70097-1282-4f60-a5c1-afc3c4675fdc",
+      "name": "Google Gemini Chat Model3",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2752,
+        -208
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "kpxh0AGVLnkncSXJ",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e462d3ca-2bb7-4bd1-96ff-1cdb1445703d",
+              "leftValue": "={{ JSON.parse($json.output.replace(/```json|```/g, \"\").trim()).approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fc555597-c3e3-4cc2-8835-8b8962975dcd",
+      "name": "Revision Approval Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2416,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $runIndex < 2 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "70f0fc11-c43a-40f1-9176-7df851fe95d4",
+      "name": "Retry Limit Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1920,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "g1",
+              "name": "status",
+              "value": "ESCALATED TO HUMAN MANAGER",
+              "type": "string"
+            },
+            {
+              "id": "g2",
+              "name": "reason",
+              "value": "={{ JSON.parse($json.output.replace(/```json|```/g, \"\").trim()).feedback }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "787ac754-5ac3-4f16-bc60-30987b654ef9",
+      "name": "Rejected Delivery Plan",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2928,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "status",
+              "value": "REJECTED - LOCATION NOT ALLOWED",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "delivery_location",
+              "value": "={{ $json.body.delivery_location }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "baf20625-495d-4cd7-bad1-9484f923b351",
+      "name": "Location Not Allowed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        624,
+        208
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Location Not Allowed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Critic Agent.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Village Delivery Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Critic Agent.": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Critic Agent.",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Collect Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Revision Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Review": {
+      "main": [
+        [
+          {
+            "node": "Needs Manager Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Manager Approval": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Approved Delivery Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Manager Decision Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manager Decision Input": {
+      "main": [
+        [
+          {
+            "node": "Manager Approval Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manager Approval Check": {
+      "main": [
+        [
+          {
+            "node": "Manager Approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manager Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Revision Input": {
+      "main": [
+        [
+          {
+            "node": "Planner Revision Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planner Revision Agent": {
+      "main": [
+        [
+          {
+            "node": "Revision Critic Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Planner Revision Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision Critic Agent": {
+      "main": [
+        [
+          {
+            "node": "Revision Approval Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Revision Critic Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision Approval Check": {
+      "main": [
+        [
+          {
+            "node": "Collect Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Retry Limit Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry Limit Check": {
+      "main": [
+        [
+          {
+            "node": "Prepare Revision Input",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected Delivery Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rejected Delivery Plan": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0dfc12fd-d618-4348-a15f-1a5d4eb67236",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f8a55e53b1acd69e209d8c2e1e77a9a92f07ea2224bf333d00d1f4e867f98f5a"
+  },
+  "nodeGroups": [],
+  "id": "c4hRqfp8yHsR3a1a",
+  "tags": []
+}
